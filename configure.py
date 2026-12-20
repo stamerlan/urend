@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import sys
 from ninja.ninja_syntax import Writer
 
 srctree = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +26,7 @@ with open(os.path.join(builddir, "build.ninja"), "w", newline="\n") as f:
     n.variable("srctree", srctree)
     n.newline()
 
+    n.variable("python", sys.executable)
     n.variable("cxx", "arm-none-eabi-g++")
     n.newline()
 
@@ -32,9 +34,14 @@ with open(os.path.join(builddir, "build.ninja"), "w", newline="\n") as f:
     n.variable("ldflags", ldflags)
     n.newline()
 
+    n.rule("configure", "$python $srctree/configure.py", generator=True,
+           description="CONFIGURE $out")
     n.rule("cxx", "$cxx -MMD -MF $out.d $cxxflags -c $in -o $out",
            depfile="$out.d", deps="gcc", description="CXX $out")
     n.rule("ld", "$cxx $ldflags $in -o $out -lgcc", description="LD $out")
+    n.newline()
+
+    n.build("build.ninja", "configure", implicit="$srctree/configure.py")
     n.newline()
 
     objs = []
